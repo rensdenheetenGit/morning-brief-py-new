@@ -72,6 +72,29 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--
 .tab:hover{color:var(--ink)}
 .tab.on{background:linear-gradient(95deg,var(--gold),var(--rose));color:#2a160e;border-color:transparent;font-weight:600}
 
+.sigbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 14px}
+.sig{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);
+  color:var(--muted);border-radius:20px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer;transition:.12s}
+.sig:hover{color:var(--ink)}
+.sig.on{color:var(--ink);font-weight:600}
+.sig .sc{font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--lensbg);border-radius:10px;padding:1px 7px;color:var(--muted)}
+.sig.on.s-buy{border-color:#1fae7a;color:#1fae7a}
+.sig.on.s-hold{border-color:var(--gold);color:var(--gold)}
+.sig.on.s-wait{border-color:#c98a2b;color:#c98a2b}
+.sig.on.s-sell{border-color:#e0533f;color:#e0533f}
+.sig.on.s-__all{border-color:var(--gold);color:var(--gold)}
+.siginfo{margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--muted);
+  border-radius:20px;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
+.siginfo.on{color:var(--gold);border-color:var(--gold)}
+.infopanel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 18px;margin:-2px 0 16px;font-size:13.5px;line-height:1.5}
+.infopanel h4{margin:0 0 8px;font-family:'Fraunces',serif;font-size:16px}
+.infopanel ul{margin:8px 0;padding-left:18px}
+.infopanel li{margin:5px 0}
+.infopanel .fine{color:var(--muted);font-size:12px;margin-top:10px}
+.infopanel .s-buy{color:#1fae7a}.infopanel .s-hold{color:var(--gold)}
+.infopanel .s-wait{color:#c98a2b}.infopanel .s-sell{color:#e0533f}
+@media (max-width:560px){.siginfo{margin-left:0}}
+
 .asset{cursor:pointer}
 .asset:hover{border-color:var(--gold)}
 
@@ -90,7 +113,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--
 .dpx b{font-size:14px}
 .ranges{display:flex;gap:6px;margin:0 2px 6px}
 .rbtn{flex:1;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;
-  padding:7px 0;font:inherit;font-size:12px;cursor:pointer}
+  padding:7px 0;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;min-width:0}
 .rbtn.on{color:var(--gold);border-color:var(--gold);background:rgba(242,184,114,.1)}
 .chartwrap{position:relative;margin:8px 0 4px;color:var(--muted)}
 .dchart{width:100%;height:230px;display:block;touch-action:none}
@@ -140,9 +163,10 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--
 .fmetrics{display:flex;flex-wrap:wrap;gap:6px}
 .fm{font-family:'JetBrains Mono',monospace;font-size:10.5px;padding:2px 7px;border-radius:6px;background:var(--chipbg);color:var(--muted)}
 .fm.ok{color:var(--up)} .fm.no{color:var(--down)}
-.lowrow{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:3px 7px;border-radius:6px}
+.lowrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;padding:3px 7px;border-radius:6px}
 .lowrow .lwin{color:var(--muted);font-family:'JetBrains Mono',monospace}
-.lowrow .lval{font-family:'JetBrains Mono',monospace}
+.lowrow .lval{font-family:'JetBrains Mono',monospace;text-align:right}
+.lowrow .lval small{display:block;color:var(--muted);font-size:10px;font-weight:400;margin-top:1px}
 .lowrow.na .lval{color:var(--muted)}
 .lowrow.near{background:rgba(242,184,114,.12)} .lowrow.near .lval{color:var(--gold)}
 .lowrow.at{background:rgba(242,184,114,.22)} .lowrow.at .lval{color:var(--gold);font-weight:600}
@@ -184,6 +208,8 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--
   <section class="block" id="watchblock" style="display:none">
     <h2 class="h2"><span class="kicker">Markets</span> Trend · Fundamentals · Lows</h2>
     <div class="tabs" id="tabs"></div>
+    <div class="sigbar" id="sigbar"></div>
+    <div class="infopanel" id="infopanel" style="display:none"></div>
     <div id="cards"></div>
   </section>
 
@@ -254,7 +280,11 @@ function card(s) {
   }
   let lows;
   if (!s.lows || s.lows.every(l=>l.na)) lows = `<div class="lbody muted">Not enough history.</div>`;
-  else lows = `<div class="lbody">${s.lows.map(l=>`<div class="lowrow ${l.na?'na':l.atLow?'at':l.nearLow?'near':''}"><span class="lwin">${l.label}</span><span class="lval">${l.na?'no data':l.pctAbove+'% above low'}</span></div>`).join("")}</div>`;
+  else lows = `<div class="lbody">${s.lows.map(l=>{
+    if (l.na) return `<div class="lowrow na"><span class="lwin">${l.label}</span><span class="lval">no data</span></div>`;
+    const bh = (l.pctBelowHigh!=null) ? `<small>${Math.abs(l.pctBelowHigh)}% below high</small>` : '';
+    return `<div class="lowrow ${l.atLow?'at':l.nearLow?'near':''}"><span class="lwin">${l.label}</span><span class="lval">${l.pctAbove}% above low${bh}</span></div>`;
+  }).join("")}</div>`;
 
   return `<div class="asset ${tone}" data-sym="${s.sym||''}">
     <div class="ahead">
@@ -276,17 +306,61 @@ function card(s) {
 
 function ago(t){ if(!t) return ""; const s=(Date.now()-t)/1000; if(s<3600)return Math.round(s/60)+"m ago"; if(s<86400)return Math.round(s/3600)+"h ago"; return Math.round(s/86400)+"d ago"; }
 
-let LASTDATA = null, curMarket = "";
+let LASTDATA = null, curMarket = "", curSignal = "__all", infoOpen = false;
+const SIGMAP = { buy:"golden", hold:"uptrend", wait:"downtrend", sell:"death" };
+const SIGLABEL = [["__all","All"],["buy","Buy"],["hold","Hold"],["wait","Wait"],["sell","Sell"]];
+
+function rerender(){ renderTabs(); renderSignals(); renderCards(); }
+
+function scopeMarkets(){
+  return curMarket==="__all" ? LASTDATA.markets : LASTDATA.markets.filter(m=>m.name===curMarket);
+}
 function renderTabs(){
   if(!LASTDATA) return;
   const names = ["__all"].concat(LASTDATA.markets.map(m=>m.name));
   if(!curMarket) curMarket = LASTDATA.markets[0] ? LASTDATA.markets[0].name : "__all";
   $("tabs").innerHTML = names.map(n=>`<button class="tab ${n===curMarket?'on':''}" data-m="${n}">${n==="__all"?"All markets":n}</button>`).join("");
-  $("tabs").querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ curMarket=b.dataset.m; renderTabs(); renderCards(); });
+  $("tabs").querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ curMarket=b.dataset.m; rerender(); });
+}
+function renderSignals(){
+  if(!LASTDATA) return;
+  const sc = scopeMarkets();
+  const count = sig => { let n=0; sc.forEach(m=>m.assets.forEach(a=>{ if(sig?a.signal===sig:a.signal&&a.signal!=="na") n++; })); return n; };
+  $("sigbar").innerHTML = SIGLABEL.map(([v,lab])=>{
+    const c = v==="__all" ? count(null) : count(SIGMAP[v]);
+    return `<button class="sig s-${v} ${v===curSignal?'on':''}" data-s="${v}">${lab}<span class="sc">${c}</span></button>`;
+  }).join("") + `<button class="siginfo ${infoOpen?'on':''}" id="siginfo">ⓘ How signals work</button>`;
+  $("sigbar").querySelectorAll(".sig").forEach(b=>b.onclick=()=>{ curSignal=b.dataset.s; rerender(); });
+  $("siginfo").onclick=()=>{ infoOpen=!infoOpen; renderSignals(); renderInfo(); };
+  renderInfo();
+}
+function renderInfo(){
+  const p=$("infopanel");
+  if(!infoOpen){ p.style.display="none"; return; }
+  p.style.display="block";
+  const f=LASTDATA.fast, s=LASTDATA.slow;
+  p.innerHTML = `
+    <h4>What Buy / Hold / Wait / Sell are based on</h4>
+    <p>These labels come <b>only from the moving-average trend</b> — the ${f}-day average versus the ${s}-day average of the closing price. They describe price momentum, not company quality, and they are <b>not buy or sell advice</b>.</p>
+    <ul>
+      <li><b class="s-buy">Buy</b> — <i>golden cross</i>: the ${f}-day average has just crossed <b>above</b> the ${s}-day. A fresh upturn.</li>
+      <li><b class="s-hold">Hold</b> — <i>uptrend</i>: the ${f}-day sits above the ${s}-day. Momentum is already up.</li>
+      <li><b class="s-wait">Wait</b> — <i>downtrend</i>: the ${f}-day is below the ${s}-day. No upward momentum yet.</li>
+      <li><b class="s-sell">Sell</b> — <i>death cross</i>: the ${f}-day has just crossed <b>below</b> the ${s}-day. A fresh downturn.</li>
+    </ul>
+    <p class="fine">The fundamentals grade (Strong / Fair / Weak) and the vs-lows figures on each card are separate from this signal. When the trend and quality disagree, the card flags it — e.g. "★ Quality on sale" (weak trend, strong company) or "Momentum only — careful" (rising price, weak fundamentals). You can change the ${f}/${s} averages in Settings.</p>`;
 }
 function renderCards(){
   if(!LASTDATA) return;
-  const list = curMarket==="__all" ? LASTDATA.markets : LASTDATA.markets.filter(m=>m.name===curMarket);
+  const want = curSignal==="__all" ? null : SIGMAP[curSignal];
+  const list = scopeMarkets()
+    .map(m=>({ name:m.name, assets: want ? m.assets.filter(a=>a.signal===want) : m.assets }))
+    .filter(m=>m.assets.length);
+  if(!list.length){
+    const lab = SIGLABEL.find(x=>x[0]===curSignal);
+    $("cards").innerHTML = `<p class="empty">No “${lab?lab[1]:curSignal}” signals in this view right now.</p>`;
+    return;
+  }
   $("cards").innerHTML = list.map(m=>`<div class="market"><h3 class="mh">${m.name}</h3><div class="thread">${m.assets.map(card).join("")}</div></div>`).join("");
 }
 
@@ -315,7 +389,7 @@ function closeStock(){ $("overlay").classList.remove("open"); document.body.styl
 
 function buildRanges(){
   const has1d = DETAIL.intraday && DETAIL.intraday.length>2;
-  const rs = (has1d?["1D","1W"]:[]).concat(["1M","6M","1J","Max"]);
+  const rs = (has1d?["1D","1W"]:[]).concat(["1M","6M","1J","5J","10J","Max"]);
   if(!rs.includes(RANGE)) RANGE="1J";
   $("ranges").innerHTML = rs.map(r=>`<button class="rbtn ${r===RANGE?'on':''}" data-r="${r}">${r}</button>`).join("");
   $("ranges").querySelectorAll(".rbtn").forEach(b=>b.onclick=()=>setRange(b.dataset.r));
@@ -325,7 +399,7 @@ function seriesFor(r){
   const d=DETAIL.daily||[], i=DETAIL.intraday||[];
   if(r==="1D"){ if(!i.length) return d.slice(-2); const last=i[i.length-1][0]; const cut=last-26*3600*1000; return i.filter(p=>p[0]>=cut); }
   if(r==="1W") return i.length?i:d.slice(-6);
-  const n={"1M":22,"6M":132,"1J":252}[r];
+  const n={"1M":22,"6M":132,"1J":252,"5J":1260,"10J":2520}[r];
   return r==="Max" ? d : d.slice(-n);
 }
 function setRange(r){
@@ -381,8 +455,7 @@ async function run() {
     $("sub").innerHTML = (c.fresh>0?`You have <b>${c.fresh} fresh buy ${c.fresh===1?'signal':'signals'}</b> from the ${d.fast}/${d.slow} moving-average strategy. `:`No new crossovers this morning. `) +
       ((c.sale||c.low)?`Worth a look: ${c.sale>0?`<b>${c.sale} quality-on-sale</b>`:""}${(c.sale>0&&c.low>0)?", ":""}${c.low>0?`<b>${c.low} near a multi-year low</b>`:""}.`:"");
     LASTDATA = d;
-    renderTabs();
-    renderCards();
+    rerender();
     $("watchblock").style.display = "block";
     $("news").innerHTML = (d.news&&d.news.length) ? d.news.map(n=>`<a class="story" href="${n.url||'#'}" target="_blank" rel="noopener noreferrer"><div class="stop"><span>${n.source||''}</span><span>${ago(n.time)}</span></div><div class="stitle">${n.title}</div></a>`).join("") : `<p class="empty">No headlines returned right now.</p>`;
     $("newsblock").style.display = "block";
