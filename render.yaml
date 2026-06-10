@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: morning-brief
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --timeout 300 --workers 1
